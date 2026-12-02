@@ -1,0 +1,146 @@
+
+* Table of content                                                    :TOC_3:
+- [[#building-calculix-224-for-linux-systems--single-threaded][Building CalculiX 2.24 for Linux systems | Single-threaded]]
+  - [[#prerequisites][Prerequisites]]
+  - [[#step-1][Step 1]]
+  - [[#step-2][Step 2]]
+  - [[#step-3--trying-to-build-calculix-using-the-manual][Step 3 | Trying to build CalculiX using the manual]]
+  - [[#step-4--building-spoolesa][Step 4 | Building spooles.a]]
+  - [[#step-5--building-lapacks-libraries][Step 5 | Building LAPACK's libraries]]
+  - [[#step-6--building-arpack][Step 6 | Building ARPACK]]
+  - [[#step-7--final-touches][Step 7 | Final touches]]
+
+* Building CalculiX 2.24 for Linux systems | Single-threaded
+
+
+WARNING: DO NOT clone this repository to /usr/local, just follow the installation steps below.
+
+For some reason, when i install the ready-to-use linux executable officially from the CalculiX's website and insert the
+executable location in FreeCAD i always receive an error message, CalculiX only worked correctly when i manually built it,
+the issue must have been solved now, this guide might help other people who are experiencing issues building this package.
+
+Nowhere in the ccx installation guide says that you'll have to configure ARPACK and SPOOLES's makefiles manually, which is kind of annoying,
+but i do not blame the developer, this experience taught me alot about how packages are built.
+
+SPOOLES, ARPACK and LAPACK provided sufficient installation instructions to help me with this build and i am very grateful.
+
+** Prerequisites
+
+- This version of CalculiX assumes you install and use the serial version of SPOOLES 2.2 and serial
+  double precision of ARPACK
+
+- Install the GNU fortran compiler (gcc-fortran)
+- Basic knowledge of BASH 
+- Basic knowledege of GNU Make
+- ARPACK (Serial and double precision build)
+- LAPACK 3.12.1
+- SPOOLES 2.2 (Serial build)
+
+  
+** Step 1
+
+- Install from CalculiX's Official website
+  - The short installation guide
+  - ccx.src.tar.bz2
+  - ccx.test.tar.bz2
+  - ccx.doc.tar.bz2
+- Put them in /usr/local/
+- bunzip2 and untar them (tar -xvf [filename] -j), they must generate the following tree: 
+  - /usr/local/CalculiX/ccx_2.24/src
+  - /usr/local/CalculiX/ccx_2.24/doc
+  - /usr/local/CalculiX/ccx_2.24/test
+
+** Step 2
+
+- Install SPOOLES 2.2, ARPACK and LAPACK from the internet
+  - Put them in /usr/local
+    - In CalculiX's makefile, specifically in ./CalculiX/ccx<versionNum>/src/Makefile, it says that the
+      directories should be called the following so it can find the static libraries (.a files):
+      - For spooles: SPOOLES.2.2
+      - For arpack: ARPACK
+      - For lapack: LAPACK/lapack-3.12.1/
+    - The file expects their names to be like this, otherwise the makefile will not be able to detect it and link
+      the static libraries it expects
+
+
+
+
+- When you unzip spooles, it will extract everything to the current directory, make sure to
+unzip it in it's own file
+
+
+** Step 3 | Trying to build CalculiX using the manual
+
+
+- According to the manual, "SPOOLES.2.2/Tree/src/makeGlobalLib" contains an error: file drawTree.c does not exist
+  and must be replaced by draw.c
+- CalculiX's guide says that the only required step is to execute 'make' in CalculiX/ccx_2.24/src, the
+  executable must have been generated, however, even if directory names are correct,
+  you might get the following error message or something similiar:
+    "No rule to make target ../../../SPOOLES.2.2/spooles.a, needed by ccx.2.24"
+- If you receive this error, you must build the static libraries as described by the following steps
+
+
+- This error basically means that the target file/executable was not able to get generated, there are many reasons
+  behind this error, but in this case, the ...
+
+** Step 4 | Building spooles.a
+
+- To continue, enter SPOOLES's directory, you can read the Install.ps file included with the program or
+  instead just edit the Make.inc file
+  - Change the 'CC' variable to 'gcc' or your favorite compiler
+  - Add the following compiler flag to 'OPTLEVEL': -std=gnu90
+  - Finally, write "make lib", the static library will be built
+
+    
+- Why?
+  - If you do not use the mentioned library You'll get the following error message: 
+    - transform.c:456:23: error: passing argument 2 of ‘IVinit’ makes integer from pointer without a cast [-Wint-conversion]
+  - In summary; the mentioned library throws a warning instead of an error
+
+
+** Step 5 | Building LAPACK's libraries
+
+- Enter LAPACK's directory
+  - Can be installed with make or cmake, we'll be sticking with make
+  - Requires you to write a make.inc file, an example is included called make.inc.example
+  - I've tested it and there is no problem copying and pasting the example, it works.
+
+
+** Step 6 | Building ARPACK
+
+
+- Simpler than the rest, requires you to fill out the ARmake.inc file with information about your machine     
+  - In CalculiX's makefile, specifically in ./CalculiX/ccx<versionNum>/src/Makefile, it says that it
+    expects the ARPACK static library to be named as libarpack_INTEL.a, however in ARPACK's default makefile.inc
+    file, it says that the generated library will be called "Cori", as in libarpack_Cori.a, you need to change the
+    "PLAT" variable to "INTEL"
+
+- ARPACK's default makefile.inc says that the "home" variable (Location of he ARPACK directory) is
+  /global/cscratch/sd/cyang/ARPACK, which is incorrect for Linux systems, should be renamed to /usr/local/ARPACK 
+
+- ARPACK's default makefile.inc says that the FC (Fortran Compiler) variable is the "ftn" command, there is
+  no such command or symbolic link in most Linux systems, change it to "gcc" or "gfortran"
+  
+- Because ARPACK was build with an old version of fortran, it can only compiled with following gfortran
+   flag "-std=legacy", change the FFLAGS variable to "-O2 -std=legacy
+
+- Finally, write "make lib"
+
+
+
+- Why all this?
+  - If compiled with a modern fortran implementation, compilation will always fail with the error message "Rank mismatch"
+    (I have no idea what that means), using an old library works because ARPACK is very old.
+
+
+
+** Step 7 | Final touches
+
+
+- Go back to CalculiX/<version>/src and write "make", the executable must be generated successfully
+- Change the file's permissions with "chmod a+rx ccx_2.24" 
+- Put the executable in /usr/local/bin
+- DONE!
+
+
