@@ -19,10 +19,6 @@ For some reason, when i install the ready-to-use linux executable officially fro
 executable location in FreeCAD i always receive an error message, CalculiX only worked correctly when i manually built it,
 the issue must have been solved now, this guide might help other people who are experiencing issues building this package.
 
-Nowhere in the ccx installation guide says that you'll have to configure ARPACK and SPOOLES's makefiles manually, which is kind of annoying,
-but i do not blame the developer, this experience taught me alot about how packages are built.
-
-SPOOLES, ARPACK and LAPACK provided sufficient installation instructions to help me with this build and i am very grateful.
 
 ** Prerequisites
 
@@ -66,7 +62,7 @@ SPOOLES, ARPACK and LAPACK provided sufficient installation instructions to help
 
 
 - When you unzip spooles, it will extract everything to the current directory, make sure to
-unzip it in it's own file
+  unzip it in it's own directory
 
 
 ** Step 3 | Trying to build CalculiX using the manual
@@ -82,7 +78,7 @@ unzip it in it's own file
 
 
 - This error basically means that the target file/executable was not able to get generated, there are many reasons
-  behind this error, but in this case, the ...
+  behind this error, but in this case, the target file wasn't generated because the library was not found.
 
 ** Step 4 | Building spooles.a
 
